@@ -1,0 +1,67 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+    provider = "prisma-client"
+    output   = "../src/generated/prisma"
+}
+
+datasource db {
+    provider = "postgresql"
+}
+
+enum UserRole {
+    MANAGER
+    OPERATOR
+}
+
+enum OrderStatus {
+    PENDING     @map("Pending")
+    IN_PROGRESS @map("In Progress")
+    COMPLETED   @map("Completed")
+}
+
+enum PriorityLevel {
+    LOW
+    MEDIUM
+    HIGH
+    CRITICAL
+}
+
+model User {
+    id               Int               @id @default(autoincrement())
+    name             String            @db.VarChar(120)
+    email            String            @unique @db.VarChar(255)
+    passwordHash     String            @map("password_hash") @db.VarChar(255)
+    role             UserRole          @default(MANAGER)
+    ProductionOrders ProductionOrder[]
+    createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+    updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+    @@map("users")
+}
+
+model ProductionOrder {
+    id            Int           @id @default(autoincrement())
+    orderCode     String        @unique @map("order_code") @db.VarChar(32)
+    productName   String        @map("product_name") @db.VarChar(255)
+    quantity      Int
+    status        OrderStatus   @default(PENDING)
+    dueDate       DateTime      @map("due_date") @db.Date
+    priorityScore Decimal       @default(0.00) @map("priority_score") @db.Decimal(5, 2)
+    priorityLevel PriorityLevel @default(MEDIUM) @map("priority_level")
+    notes         String?       @db.Text
+    createdById   Int?          @map("created_by")
+    createdBy     User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+    createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+    updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+    @@index([status], map: "idx_production_orders_status")
+    @@index([dueDate(sort: Asc)], map: "idx_production_orders_due_date")
+    @@index([priorityScore(sort: Desc)], map: "idx_production_orders_priority_score")
+    @@index([createdAt(sort: Desc)], map: "idx_production_orders_created_at")
+    @@index([status, dueDate(sort: Asc)], map: "idx_production_orders_status_due_date")
+    @@map("production_orders")
+}
