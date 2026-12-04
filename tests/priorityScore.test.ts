@@ -1,6 +1,9 @@
 import { describe, expect, it } from "@jest/globals";
 import { PriorityLevel } from "../src/generated/prisma/client.js";
-import { calculatePriority } from "../src/utils/priorityScore.js";
+import {
+  calculatePriority,
+  getPriorityBreakdown,
+} from "../src/utils/priorityScore.js";
 
 describe("calculatePriority", () => {
   const fixedNow = new Date("2026-12-02T00:00:00.000Z");
@@ -65,5 +68,30 @@ describe("calculatePriority", () => {
       score: 0,
       level: PriorityLevel.LOW,
     });
+  });
+
+  it("explains urgency and volume breakdown for active and completed orders", () => {
+    const active = getPriorityBreakdown({
+      quantity: 100,
+      dueDate: "2026-12-05",
+      status: "Pending",
+      now: fixedNow,
+    });
+
+    expect(active).toEqual({
+      urgencyScore: 48,
+      volumeScore: 17.5,
+      daysUntilDue: 3,
+      reason: "Urgency 48/65 (due in 3d) + Volume 17.5/35 (100 units)",
+    });
+
+    const completed = getPriorityBreakdown({
+      quantity: 100,
+      dueDate: "2026-12-05",
+      status: "Completed",
+      now: fixedNow,
+    });
+
+    expect(completed.reason).toBe("Score reset to 0 (order completed)");
   });
 });

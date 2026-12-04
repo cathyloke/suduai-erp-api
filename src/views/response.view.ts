@@ -5,6 +5,10 @@ import {
   fromPrismaOrderStatus,
   type OrderStatusLabel,
 } from "../utils/constants.js";
+import {
+  getPriorityBreakdown,
+  type PriorityBreakdown,
+} from "../utils/priorityScore.js";
 
 interface SuccessPayload<T, M = Record<string, unknown>> {
   statusCode?: number;
@@ -41,6 +45,7 @@ export interface FormattedOrder {
   dueDate: string;
   priorityScore: number;
   priorityLevel: ProductionOrder["priorityLevel"];
+  priorityBreakdown: PriorityBreakdown;
   notes: string | null;
   createdById: number | null;
   createdBy?: Pick<User, "id" | "name" | "email" | "role"> | null;
@@ -97,21 +102,31 @@ export const formatUser = (user: User): FormattedUser => ({
   updatedAt: user.updatedAt,
 });
 
-export const formatOrder = (order: OrderWithCreator): FormattedOrder => ({
-  id: order.id,
-  orderCode: order.orderCode,
-  productName: order.productName,
-  quantity: order.quantity,
-  status: fromPrismaOrderStatus(order.status),
-  dueDate: formatDateOnly(order.dueDate),
-  priorityScore: Number(order.priorityScore),
-  priorityLevel: order.priorityLevel,
-  notes: order.notes,
-  createdById: order.createdById,
-  ...(order.createdBy !== undefined ? { createdBy: order.createdBy } : {}),
-  createdAt: order.createdAt,
-  updatedAt: order.updatedAt,
-});
+export const formatOrder = (order: OrderWithCreator): FormattedOrder => {
+  const status = fromPrismaOrderStatus(order.status);
+  const dueDate = formatDateOnly(order.dueDate);
+
+  return {
+    id: order.id,
+    orderCode: order.orderCode,
+    productName: order.productName,
+    quantity: order.quantity,
+    status,
+    dueDate,
+    priorityScore: Number(order.priorityScore),
+    priorityLevel: order.priorityLevel,
+    priorityBreakdown: getPriorityBreakdown({
+      quantity: order.quantity,
+      dueDate,
+      status,
+    }),
+    notes: order.notes,
+    createdById: order.createdById,
+    ...(order.createdBy !== undefined ? { createdBy: order.createdBy } : {}),
+    createdAt: order.createdAt,
+    updatedAt: order.updatedAt,
+  };
+};
 
 export const formatOrderList = (
   orders: OrderWithCreator[],

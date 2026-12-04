@@ -13,6 +13,13 @@ export interface PriorityResult {
   level: PriorityLevel;
 }
 
+export interface PriorityBreakdown {
+  urgencyScore: number;
+  volumeScore: number;
+  daysUntilDue: number;
+  reason: string;
+}
+
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 const startOfUtcDay = (input: string | Date): number => {
@@ -46,22 +53,47 @@ const toPriorityLevel = (score: number): PriorityLevel => {
   return PriorityLevel.LOW;
 };
 
-export const calculatePriority = ({
+const formatDueLabel = (daysUntilDue: number): string => {
+  if (daysUntilDue < 0) return `overdue by ${Math.abs(daysUntilDue)}d`;
+  if (daysUntilDue === 0) return "due today";
+  return `due in ${daysUntilDue}d`;
+};
+
+const computeComponents = ({
   quantity,
   dueDate,
   status,
   now = new Date(),
-}: PriorityInput): PriorityResult => {
-  if (status === "Completed" || status === OrderStatus.COMPLETED) {
-    return { score: 0, level: PriorityLevel.LOW };
-  }
-
+}: PriorityInput) => {
   const dueUtc = startOfUtcDay(dueDate);
   const todayUtc = startOfUtcDay(now);
   const daysUntilDue = Math.round((dueUtc - todayUtc) / MS_PER_DAY);
+  const isCompleted =
+    status === "Completed" || status === OrderStatus.COMPLETED;
 
-  const urgencyScore = getUrgencyScore(daysUntilDue);
-  const volumeScore = getVolumeScore(quantity);
+  if (isCompleted) {
+    return {
+      isCompleted: true,
+      daysUntilDue,
+      urgencyScore: 0,
+      volumeScore: 0,
+    };
+  }
+
+  return {
+    isCompleted: false,
+    daysUntilDue,
+    urgencyScore: Number(getUrgencyScore(daysUntilDue).toFixed(2)),
+    volumeScore: Number(getVolumeScore(quantity).toFixed(2)),
+  };
+};
+
+export const calculatePriority = (input: PriorityInput): PriorityResult => {
+  const { isCompleted, urgencyScore, volumeScore } = computeComponents(input);
+  if (isCompleted) {
+    return { score: 0, level: PriorityLevel.LOW };
+  }
+
   const score = Number(
     Math.min(100, Math.max(0, urgencyScore + volumeScore)).toFixed(2),
   );
@@ -69,5 +101,31 @@ export const calculatePriority = ({
   return {
     score,
     level: toPriorityLevel(score),
+  };
+};
+
+export const getPriorityBreakdown = (
+  input: PriorityInput,
+): PriorityBreakdown => {
+  const { isCompleted, daysUntilDue, urgencyScore, volumeScore } =
+    computeComponents(input);
+
+  if (isCompleted) {
+    return {
+      urgencyScore: 0,
+      volumeScore: 0,
+      daysUntilDue,
+      reason: "Score reset to 0 (order completed)",
+    };
+  }
+
+  const dueLabel = formatDueLabel(daysUntilDue);
+  const qtyText = Math.max(1, input.quantity).toLocaleString("en-US");
+
+  return {
+    urgencyScore,
+    volumeScore,
+    daysUntilDue,
+    reason: `Urgency ${urgencyScore}/65 (${dueLabel}) + Volume ${volumeScore.toFixed(1)}/35 (${qtyText} units)`,
   };
 };

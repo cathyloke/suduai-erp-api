@@ -108,7 +108,7 @@ export const OrderModel = {
     const page = Math.max(1, Number(params.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(params.limit) || 20));
     const skip = (page - 1) * limit;
-    const sortBy = params.sortBy ?? "createdAt";
+    const sortBy = params.sortBy ?? "priorityScore";
     const sortOrder = params.sortOrder ?? "desc";
 
     const where: Prisma.ProductionOrderWhereInput = {};
