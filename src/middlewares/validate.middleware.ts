@@ -91,7 +91,7 @@ export const schemas = {
         "quantity",
         "productName",
       ])
-      .default("createdAt"),
+      .default("priorityScore"),
     sortOrder: z.enum(["asc", "desc"]).default("desc"),
   }),
 

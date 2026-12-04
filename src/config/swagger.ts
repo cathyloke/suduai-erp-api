@@ -66,11 +66,24 @@ export const openApiSpec = {
             example: "Pending",
           },
           dueDate: { type: "string", format: "date", example: "2026-12-10" },
-          priorityScore: { type: "number", format: "float", example: 62.95 },
+          priorityScore: { type: "number", format: "float", example: 62.94 },
           priorityLevel: {
             type: "string",
             enum: ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
             example: "HIGH",
+          },
+          priorityBreakdown: {
+            type: "object",
+            properties: {
+              urgencyScore: { type: "number", format: "float", example: 36 },
+              volumeScore: { type: "number", format: "float", example: 26.94 },
+              daysUntilDue: { type: "integer", example: 6 },
+              reason: {
+                type: "string",
+                example:
+                  "Urgency 36/65 (due in 6d) + Volume 26.9/35 (1,200 units)",
+              },
+            },
           },
           notes: {
             type: "string",
@@ -227,6 +240,14 @@ export const openApiSpec = {
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/ErrorResponse" },
+                example: {
+                  success: false,
+                  message:
+                    "Service degraded: unable to reach PostgreSQL database",
+                  details: [
+                    { field: "database", message: "Connection refused" },
+                  ],
+                },
               },
             },
           },
@@ -252,6 +273,16 @@ export const openApiSpec = {
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/ErrorResponse" },
+                example: {
+                  success: false,
+                  message: "Validation failed",
+                  details: [
+                    {
+                      field: "password",
+                      message: "Password must be at least 8 characters",
+                    },
+                  ],
+                },
               },
             },
           },
@@ -260,6 +291,10 @@ export const openApiSpec = {
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/ErrorResponse" },
+                example: {
+                  success: false,
+                  message: "An account with this email already exists",
+                },
               },
             },
           },
@@ -285,6 +320,10 @@ export const openApiSpec = {
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/ErrorResponse" },
+                example: {
+                  success: false,
+                  message: "Invalid email or password",
+                },
               },
             },
           },
@@ -303,6 +342,10 @@ export const openApiSpec = {
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/ErrorResponse" },
+                example: {
+                  success: false,
+                  message: "Authentication required. Missing Bearer token.",
+                },
               },
             },
           },
@@ -360,7 +403,7 @@ export const openApiSpec = {
                 "quantity",
                 "productName",
               ],
-              default: "createdAt",
+              default: "priorityScore",
             },
           },
           {
@@ -404,6 +447,10 @@ export const openApiSpec = {
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/ErrorResponse" },
+                example: {
+                  success: false,
+                  message: "Authentication required. Missing Bearer token.",
+                },
               },
             },
           },
@@ -450,6 +497,10 @@ export const openApiSpec = {
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/ErrorResponse" },
+                example: {
+                  success: false,
+                  message: "Authentication required. Missing Bearer token.",
+                },
               },
             },
           },
@@ -490,6 +541,10 @@ export const openApiSpec = {
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/ErrorResponse" },
+                example: {
+                  success: false,
+                  message: "Production order with ID 999 not found",
+                },
               },
             },
           },
@@ -545,6 +600,10 @@ export const openApiSpec = {
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/ErrorResponse" },
+                example: {
+                  success: false,
+                  message: "Production order with ID 999 not found",
+                },
               },
             },
           },
@@ -569,6 +628,10 @@ export const openApiSpec = {
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/ErrorResponse" },
+                example: {
+                  success: false,
+                  message: "Production order with ID 999 not found",
+                },
               },
             },
           },
